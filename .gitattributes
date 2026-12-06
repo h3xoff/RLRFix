@@ -1,0 +1,10 @@
+* text=auto
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.ini text eol=crlf
+dist/README.txt text eol=crlf
+LICENSE text eol=crlf
+THIRD_PARTY_NOTICES.md text eol=crlf
+*.jpg binary
+*.png binary
+*.dll binary

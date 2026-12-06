@@ -1,0 +1,7 @@
+build/
+out/
+release/
+*.log
+dist/winmm.dll
+.vs/
+.vscode/
