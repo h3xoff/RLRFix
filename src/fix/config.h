@@ -34,6 +34,10 @@ struct Config {
     int movieToggleKey = 0x77;                  // F8: A/B toggle
     bool movieDiagnostics = false;
 
+    // [ResultsScreen]
+    bool resultsCap60 = true;                   // cap to 60 FPS while the end-of-level results screen runs
+    bool resultsDiagnostics = false;            // log when the results-screen components start updating
+
     // [General]
     int startDelayMs = 3000;
 };

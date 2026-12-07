@@ -48,8 +48,15 @@ bool Framerate::Init(const rlr::ImageInfo& img, const Config& cfg) {
     return true;
 }
 
+void Framerate::SetTemporaryCap(float fps) {
+    if (fps == tempCap_) return;
+    tempCap_ = fps;
+    RLOG(fps > 0.f ? "framerate: temporary cap %.0f FPS" : "framerate: temporary cap released", fps);
+}
+
 void Framerate::Apply() {
-    const float v = ToEngineValue(target_);
+    float v = ToEngineValue(target_);
+    if (tempCap_ > 0.f && v > tempCap_) v = tempCap_;
     float curMax = 0.f, curMin = 0.f;
     rlr::SafeCopy(&curMax, prio1Max_, sizeof(float));
     rlr::SafeCopy(&curMin, prio1Min_, sizeof(float));

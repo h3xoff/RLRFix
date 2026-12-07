@@ -11,6 +11,8 @@ class Framerate {
 public:
     bool Init(const rlr::ImageInfo& img, const Config& cfg);
     void Tick();  // call periodically (~every 50 ms): re-applies the value and handles the cycle hotkey
+    // Caps the frame rate to `fps` until called again with 0 (only lowers it: never raises a lower target).
+    void SetTemporaryCap(float fps);
 
 private:
     void Apply();
@@ -20,6 +22,7 @@ private:
     float* prio1Min_ = nullptr;
     Config cfg_;
     float target_ = 0.f;
+    float tempCap_ = 0.f;
     size_t presetIdx_ = 0;
     rlr::KeyEdge cycleKey_;
 };

@@ -75,6 +75,13 @@ const std::vector<SigDef> kSigs = {
      SigKind::Code, 7, 0, 0, 0x414DD44, "code: per-widget UI draw walk (rbx = layout, rax = &world, r8 = &primitive list)"},
     {"movie.info", "C4 C2 79 35 84 24 14 01 00 00 C4 E2 79 59 0D ?? ?? ?? ?? C5 F9 EB",
      SigKind::Code, 0, 0, 0, 0x3E2D596, "code: sequencer Movie block passes video W/H (r12+0x114) to the UI graph"},
+
+    // ---------------- end-of-level results screen ----------------
+    // Two sibling Snowdrop UI components that only update while the results screen is shown (found by sampling).
+    {"results.widget_a", "41 56 56 57 55 53 48 83 EC 70 48 89 D7 48 89 CE 48 81 C1 F0 00 00 00",
+     SigKind::Code, 0, 0, 0, 0x1558670, "code: results-screen UI component update (vtable slot 9)"},
+    {"results.widget_b", "56 57 53 48 81 EC 90 00 00 00 48 89 D7 48 89 CE E8 ?? ?? ?? ??",
+     SigKind::Code, 0, 0, 0, 0x47FE110, "code: results-screen UI component update, sibling type (vtable slot 9)"},
 };
 }  // namespace
 

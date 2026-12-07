@@ -37,7 +37,8 @@ add_library(RLRFix SHARED
   src/fix/framerate.cpp
   src/fix/ultrawide.cpp
   src/fix/interpolation.cpp
-  src/fix/movie.cpp)
+  src/fix/movie.cpp
+  src/fix/results.cpp)
 target_include_directories(RLRFix PRIVATE src/fix)
 target_link_libraries(RLRFix PRIVATE rlr_common safetyhook::safetyhook)
 target_compile_definitions(RLRFix PRIVATE RLRFIX_VERSION="${PROJECT_VERSION}")

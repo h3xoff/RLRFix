@@ -90,6 +90,9 @@ Config LoadConfig(const std::wstring& ini) {
     c.movieToggleKey = static_cast<int>(GetPrivateProfileIntW(L"Cutscenes", L"ToggleKey", c.movieToggleKey, ini.c_str()));
     c.movieDiagnostics = GetBool(ini, L"Cutscenes", L"Diagnostics", c.movieDiagnostics);
 
+    c.resultsCap60 = GetBool(ini, L"ResultsScreen", L"LimitTo60", c.resultsCap60);
+    c.resultsDiagnostics = GetBool(ini, L"ResultsScreen", L"Diagnostics", c.resultsDiagnostics);
+
     c.startDelayMs = static_cast<int>(GetPrivateProfileIntW(L"General", L"StartDelayMs", c.startDelayMs, ini.c_str()));
 
     // sanitize (range checks written so that NaN fails them)

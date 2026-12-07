@@ -11,6 +11,7 @@
 #include "log.h"
 #include "movie.h"
 #include "pe_image.h"
+#include "results.h"
 #include "ultrawide.h"
 #include "win.h"
 
@@ -39,6 +40,9 @@ DWORD WINAPI MainThread(LPVOID) {
     rlrfix::Framerate framerate;
     const bool fpsOn = cfg.fpsEnabled && framerate.Init(*img, cfg);
 
+    rlrfix::Results results;
+    const bool resultsOn = fpsOn && results.Init(*img, cfg);
+
     rlrfix::Interpolation interpolation;
     const bool interpOn = interpolation.Init(*img, cfg);
 
@@ -48,7 +52,11 @@ DWORD WINAPI MainThread(LPVOID) {
     if (!fpsOn && !interpOn && !movieOn) return 0;
     for (;;) {
         Sleep(50);
-        if (fpsOn) framerate.Tick();
+        if (fpsOn) {
+            // The results screen breaks above 60 FPS (see results.h): cap it while it runs.
+            framerate.SetTemporaryCap(resultsOn && results.Active() ? 60.f : 0.f);  // logged on change
+            framerate.Tick();
+        }
         if (interpOn) interpolation.Tick();
         if (movieOn) movie.Tick();
     }
