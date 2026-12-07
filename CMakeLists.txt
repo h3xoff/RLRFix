@@ -38,6 +38,7 @@ add_library(RLRFix SHARED
   src/fix/ultrawide.cpp
   src/fix/interpolation.cpp
   src/fix/movie.cpp
+  src/fix/postfx.cpp
   src/fix/results.cpp)
 target_include_directories(RLRFix PRIVATE src/fix)
 target_link_libraries(RLRFix PRIVATE rlr_common safetyhook::safetyhook)

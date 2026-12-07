@@ -82,6 +82,14 @@ const std::vector<SigDef> kSigs = {
      SigKind::Code, 0, 0, 0, 0x1558670, "code: results-screen UI component update (vtable slot 9)"},
     {"results.widget_b", "56 57 53 48 81 EC 90 00 00 00 48 89 D7 48 89 CE E8 ?? ?? ?? ??",
      SigKind::Code, 0, 0, 0, 0x47FE110, "code: results-screen UI component update, sibling type (vtable slot 9)"},
+
+    // ---------------- graphics settings (post-processing) ----------------
+    {"settings.mgr", "41 56 56 57 53 48 81 EC 88 00 00 00 83 79 20 01 0F 84 ?? ?? ?? ?? 48 89 CE 48 8B 05 ?? ?? ?? ?? 80 B8 58 01 00 00 00",
+     SigKind::Rip, 0, 28, 32, 0x8CD6300, "data: graphics settings manager pointer (read in the enum setting's Apply)"},
+    {"settings.bool_apply", "56 48 83 EC 30 83 79 20 01 0F 84 ?? ?? ?? ?? 48 89 CE 48 8B 05 ?? ?? ?? ?? 80 B8 58 01 00 00 00 75 ?? 48 8D 0D ?? ?? ?? ?? 31 D2 E8 ?? ?? ?? ?? C6 05 ?? ?? ?? ?? 01 48 8B 46 70 48 85 C0 74 ?? 48 8D 56 30 48 8B 4E 28 0F B6 89 A8 00 00 00",
+     SigKind::Code, 0, 0, 0, 0x3E3B380, "code: bool graphics setting Apply() (setting vtable slot 7)"},
+    {"app.frame", "C5 F8 29 BC 24 10 01 00 00 C5 F8 29 B4 24 00 01 00 00 48 89 CE 48 8B 81 B8 03 00 00",
+     SigKind::Code, 0x12, 0, 0, 0x2CAAD45, "code: application per-frame function, after its prologue (main thread, once per rendered frame; the prologue is left to other mods)"},
 };
 }  // namespace
 

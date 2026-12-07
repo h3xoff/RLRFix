@@ -11,6 +11,7 @@
 #include "log.h"
 #include "movie.h"
 #include "pe_image.h"
+#include "postfx.h"
 #include "results.h"
 #include "ultrawide.h"
 #include "win.h"
@@ -48,6 +49,9 @@ DWORD WINAPI MainThread(LPVOID) {
 
     rlrfix::Movie movie;
     const bool movieOn = movie.Init(*img, cfg);
+
+    rlrfix::PostFx postfx;
+    postfx.Init(*img, cfg);  // works from the game's frame thread; nothing to tick
 
     if (!fpsOn && !interpOn && !movieOn) return 0;
     for (;;) {

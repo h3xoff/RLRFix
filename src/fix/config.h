@@ -38,6 +38,11 @@ struct Config {
     bool resultsCap60 = true;                   // cap to 60 FPS while the end-of-level results screen runs
     bool resultsDiagnostics = false;            // log when the results-screen components start updating
 
+    // [PostFX]
+    bool postFxEnabled = false;                 // off: the game's own values are left alone
+    bool chromaticAberration = true;            // the game's default look
+    bool vignette = true;
+
     // [General]
     int startDelayMs = 3000;
 };
