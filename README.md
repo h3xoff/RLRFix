@@ -1,24 +1,23 @@
 # RLRFix — Rayman Legends Retold fix
 
-**Ultrawide / any aspect ratio, frame rates above 60 FPS, smooth motion and fullscreen cutscenes** for
-*Rayman Legends Retold* (PC, Steam).
+**Ultrawide / any aspect ratio, frame rates above 60 FPS, smooth motion and fullscreen cutscenes** mod for
+*Rayman Legends Retold* (PC).
 
-**Safety.** RLRFix works only in memory, while the game runs. It never modifies game files and does not touch the
-game's DRM.
+**Safety.** RLRFix works only in memory, while the game runs. It never modifies game files or touch Denuvo's DRM.
 
 **Game updates.** Every change is located by signature. If an update changes the game, the affected feature turns
 itself off with a note in the log instead of patching the wrong place.
 
 ## Before / after
 
-3440x1440 (21:9). The green counter at the top left is Steam's FPS counter ("QPS" in the game's Portuguese UI).
+3440x1440 (21:9). Uncapped FPS.
 
 | Vanilla | With RLRFix |
 |---|---|
 | ![Gameplay, vanilla: 16:9 with side bars, 60 FPS](docs/images/gameplay_before.jpg) | ![Gameplay with RLRFix: full 21:9, wider view, above 60 FPS](docs/images/gameplay_after.jpg) |
 | ![Cutscene, vanilla: boxed video](docs/images/cutscene_before.jpg) | ![Cutscene with RLRFix: fills the screen](docs/images/cutscene_after.jpg) |
 
-The frame rate you get depends on your hardware and graphics settings. RLRFix removes the 60 FPS cap; it does not
+* The frame rate you get depends on your hardware and graphics settings. RLRFix just removes the 60 FPS cap; it does not
 make rendering faster.
 
 ## Features
@@ -47,15 +46,14 @@ The hotkeys only react while the game window has focus. All of them can be chang
        ├── RLRFix-LICENSE.txt
        └── RLRFix-THIRD_PARTY_NOTICES.md
    ```
-3. If you added a `-fpslimit` launch option in Steam, remove it: the mod controls the limit now.
-4. Start the game. `scripts/RLRFix.log` lists which features were enabled.
+3. Start the game. `scripts/RLRFix.log` lists which features were enabled.
+
+Note: If you added a `-fpslimit` launch option in Steam, remove it: the mod controls the limit now.
 
 **Uninstall:** delete `winmm.dll`, `RLRFix-README.txt` and the `RLRFix*` files in `scripts/` (including
-`RLRFix.log`, created at runtime). Keep `winmm.dll` if another mod also uses it.
+`RLRFix.log`, created at runtime).
 
 **Already have an ASI loader?** Put only `RLRFix.asi` and `RLRFix.ini` in its `scripts` folder.
-
-**Other mods.** RLRFix works together with OptiScaler (installed as `dxgi.dll`).
 
 **Steam Deck / Proton:** use the launch option `WINEDLLOVERRIDES="winmm=n,b" %command%` (untested).
 
@@ -110,10 +108,9 @@ such as Alt+F9/Alt+F10 do not trigger them.
 ## Known limitations
 
 - **Smooth motion:**
-  - It interpolates position only. Rotation and scale still update at 60 Hz, which is hard to notice in this
-    2.5D game.
-  - A few scene objects that are not actors keep the original 60 Hz motion.
-- **Musical levels** have not been verified above 60 FPS yet.
+  - It interpolates position only. Rotation and scale still update at 60 Hz.
+  - A few scene objects that are not actors keep the original 60 Hz motion and
+  may cause visual glitches.
 
 ## Building from source
 
