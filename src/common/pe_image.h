@@ -19,7 +19,7 @@ struct ImageInfo {
     uint8_t* base = nullptr;
     uint64_t preferredBase = 0;
     uint32_t sizeOfImage = 0;
-    Range code;  // the game's main code section (named ".tls" in this build)
+    Range code;  // the game's main code section (its name changes between builds; see DescribeImage)
 };
 
 // Parses PE headers at `base`. Returns nullopt if headers are invalid.

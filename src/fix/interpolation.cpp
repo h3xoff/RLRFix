@@ -18,7 +18,7 @@ namespace rlrfix {
 
 namespace {
 
-// ---- engine layout (build 10927033; see docs/TECHNICAL.md) ----
+// ---- engine layout (unchanged from build 10927033 to 26941194; see docs/TECHNICAL.md) ----
 constexpr uint32_t kPickableCrc = 0x2371CC09;
 constexpr int kFwMode = 0xA8, kFwInterpFlag = 0xB4, kFwTicksThisFrame = 0xC0, kFwAlpha = 0xD8;
 constexpr int kMgrWorldActive = 0x210, kMgrActiveCount = 0xBF0, kMgrActiveData = 0xBF8;

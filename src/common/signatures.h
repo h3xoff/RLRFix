@@ -22,7 +22,7 @@ struct SigDef {
     int offset;      // Code: byte offset of the address of interest inside the match
     int dispOffset;  // Rip: offset of disp32 inside the match
     int insnEnd;     // Rip: offset where the referencing instruction ends
-    uint32_t knownRva;  // RVA in build 10927033: logged, and asserted by the offline test (a game update that
+    uint32_t knownRva;  // RVA in Steam build 26941194: logged, and asserted by the offline test (a game update that
                         // moves code fails the test until the table is updated); never used to patch
     const char* note;
 };

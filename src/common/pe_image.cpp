@@ -27,8 +27,8 @@ std::optional<ImageInfo> DescribeImage(uint8_t* base) {
     info.preferredBase = nt->OptionalHeader.ImageBase;
     info.sizeOfImage = nt->OptionalHeader.SizeOfImage;
 
-    // Prefer the section named ".tls" when it is executable (the main code section in this build);
-    // otherwise fall back to the first executable section.
+    // The section names change between game builds. Prefer an executable ".tls" (the main code section in
+    // build 10927033); otherwise take the first executable section (".data1" in build 26941194).
     const IMAGE_SECTION_HEADER* sec = IMAGE_FIRST_SECTION(nt);
     const IMAGE_SECTION_HEADER* pick = nullptr;
     for (WORD i = 0; i < nt->FileHeader.NumberOfSections; ++i) {
