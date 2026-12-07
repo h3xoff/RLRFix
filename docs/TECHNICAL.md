@@ -11,7 +11,7 @@ loads `scripts/RLRFix.asi` into the game process. All changes happen **in memory
 - **If a game update changes the code**, the affected signature stops matching and that feature turns itself
   off, with a message in `scripts/RLRFix.log`. RLRFix never patches bytes it did not identify.
 
-Supported build: Steam, `RaymanLegendsRetold_steam.exe` build 10927033. The game uses the **Snowdrop** engine for
+Supported build: Steam, `RaymanLegendsRetold_steam.exe` build 26941194. The game uses the **Snowdrop** engine for
 rendering and frame pacing, and the **UbiArt** framework for gameplay.
 
 ## Frame rate (`[Framerate]`)
@@ -90,6 +90,52 @@ the overflow is simply off-screen.
 the video's top and bottom edges. It does this by giving those widgets an empty primitive list in the UI draw
 walk. Nothing else is touched, and outside videos the hook returns immediately.
 
+## Results screen (`[ResultsScreen]`)
+
+**The problem.** The end-of-level results screen (lum count, medals) is driven by a Snowdrop visual script that
+runs once per rendered frame. Above 60 FPS that sequence freezes, and the screen never finishes.
+
+**What RLRFix does.** Two Snowdrop UI components only update while the results screen is shown. RLRFix hooks
+their update functions and only records the time of the last update; nothing in the game is changed there. The
+worker thread then caps the frame rate to 60 while either component has updated in the last 300 ms, and
+restores the configured limit afterwards. The cap can only lower the target: with `TargetFPS=60` or below,
+nothing changes. It needs `[Framerate] Enabled=1`.
+
+## Post-processing (`[PostFX]`)
+
+Chromatic aberration and vignette are Snowdrop graphics settings (`chromatic aberration`, `vignette`) that the
+game's options menu does not show.
+
+- The graphics settings manager keeps lists of settings, each with a name and a setting object. RLRFix looks the
+  two settings up by name and checks that each is a boolean setting.
+- It writes the value from `RLRFix.ini` and calls the setting's own `Apply()`, the same path the options menu
+  uses for the settings it shows. If `Apply()` faults, the old value is written back and that setting is left
+  alone for the rest of the session.
+- This runs on the game's frame thread (a hook in the per-frame function, placed after its prologue), once per
+  second, and is skipped while the game is loading its settings. A reload of the settings is therefore undone
+  within a second.
+
+**Off by default.** With `Enabled=0` (the default) nothing is hooked and both settings keep whatever value the
+game has.
+
+**The value is saved by the game.** The game stores both settings in its own graphics settings file. If you set
+one to `0` and later remove RLRFix, the effect stays off: set it back to `1` and start the game once before
+uninstalling.
+
+## Startup screens (`[Intro]`)
+
+The "read before playing" health notice and the Snowdrop and Ubisoft logo videos form the game's boot
+sequence. The engine has a boolean switch, `nointros` ("Do not use boot level transition"), that boots without
+it. The game then goes straight to its loading screen.
+
+- `Skip=1` turns that switch on. Nothing in the game's code is patched.
+- RLRFix finds the switch through the code that registers it. The signature includes the switch's registration
+  line, which tells it apart from the other switches registered the same way, and the switch's name is checked
+  as well.
+- The game writes the switch's default while it starts, after the mod has loaded. A worker thread therefore
+  re-asserts the value (one byte read every few milliseconds) for the first 30 seconds, then stops. In testing
+  the game reset it within half a second of the mod loading, seconds before the boot sequence starts.
+
 ## Threading and safety
 
 **Hooks.** All hooks use [safetyhook](https://github.com/cursey/safetyhook): mid-function hooks plus one inline
@@ -100,8 +146,10 @@ pass, so an unexpected pointer disables the feature instead of crashing the game
 pointers the engine has just passed to the hooked function.
 
 **Threads.**
-- Hotkeys and periodic work (re-applying the frame-rate target, sampling the window size) run on the mod's own
-  worker thread.
+- Hotkeys and periodic work (re-applying the frame-rate target, the results-screen cap, sampling the window size)
+  run on the mod's own worker thread.
+- The post-processing settings are applied on the game's frame thread.
+- The startup-screen switch is held by a short-lived thread of its own (first 30 seconds).
 - Hotkeys only react while the game window has focus.
 
 ## Building and updating
@@ -137,7 +185,8 @@ and, in `scripts/`, `RLRFix.asi`, `RLRFix.ini`, `RLRFix-LICENSE.txt` and `RLRFix
 
 ```
 src/common/   AOB scanner, PE helpers, signature table, guarded memory writes, log, Win32 helpers
-src/fix/      config, framerate, ultrawide, interpolation, movie (cutscenes), main (RLRFix.asi)
+src/fix/      config, framerate, ultrawide, interpolation, movie (cutscenes), results (results screen),
+              postfx (chromatic aberration, vignette), intro (startup screens), main (RLRFix.asi)
 tests/        unit tests + optional signature test against the game executable
 dist/         default RLRFix.ini (and winmm.dll for packaging, not in git)
 docs/         this file and the README images

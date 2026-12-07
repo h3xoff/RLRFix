@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.2.0
+
+**Game update**
+- Supports the Steam build 26941194 (December 2026 update). All signatures were updated for it.
+
+**Results screen**
+- Fixes the end-of-level results screen (lum count, medals) freezing above 60 FPS: the frame rate is limited to
+  60 only while that screen is shown (`[ResultsScreen] LimitTo60`).
+
+**Post-processing**
+- New `[PostFX]` options to turn off chromatic aberration and vignette. Off by default (`Enabled=0`): the
+  game's own values are left alone.
+
+**Startup screens**
+- New `[Intro] Skip` option: starts without the "read before playing" health notice and the Snowdrop and Ubisoft
+  logo videos. Off by default.
+
 ## 1.1.0 — first public release
 
 **Aspect ratio**

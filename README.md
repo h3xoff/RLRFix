@@ -1,7 +1,8 @@
 # RLRFix — Rayman Legends Retold fix
 
 **Ultrawide / any aspect ratio, frame rates above 60 FPS, smooth motion and fullscreen cutscenes** mod for
-*Rayman Legends Retold* (PC).
+*Rayman Legends Retold* (PC). Also: a fix for the results screen above 60 FPS, chromatic aberration and
+vignette options, and an option to skip the startup screens.
 
 **Safety.** RLRFix works only in memory, while the game runs. It never modifies game files or touch Denuvo's DRM.
 
@@ -28,6 +29,9 @@ make rendering faster.
 | **High frame rate** | Lifts the hard 60 FPS cap. Default: your monitor's refresh rate (`TargetFPS=auto`). Any value ≥ 20 or unlimited is possible. Game logic stays at 60 Hz, so the game speed is unchanged. | **F9** cycles presets |
 | **Smooth motion** | Above 60 FPS, Rayman, enemies and other actors are interpolated between logic steps with the engine's own interpolation, so they no longer judder at 60 Hz. | **F10** on/off |
 | **Fullscreen cutscenes** | Pre-rendered cutscenes fill the screen without distortion, and the black bands drawn over them are hidden. | **F8** on/off |
+| **Results screen fix** | The end-of-level results screen (lum count, medals) freezes above 60 FPS. RLRFix limits the frame rate to 60 only while that screen is shown. | — |
+| **Chromatic aberration / vignette** | Optional: turn off either effect. Both are game graphics settings that the options menu does not show. Off by default (`[PostFX] Enabled=0`): the game's own values are left alone. | — |
+| **Skip startup screens** | Optional: start without the "read before playing" health notice and the Snowdrop and Ubisoft logo videos. Off by default. | — |
 
 The hotkeys only react while the game window has focus. All of them can be changed in `RLRFix.ini`.
 
@@ -51,7 +55,9 @@ The hotkeys only react while the game window has focus. All of them can be chang
 Note: If you added a `-fpslimit` launch option in Steam, remove it: the mod controls the limit now.
 
 **Uninstall:** delete `winmm.dll`, `RLRFix-README.txt` and the `RLRFix*` files in `scripts/` (including
-`RLRFix.log`, created at runtime).
+`RLRFix.log`, created at runtime). If you turned off chromatic aberration or vignette, set them back to `1`
+(with `Enabled=1`) and start the game once first: the game saves these two settings itself, and its options
+menu cannot turn them back on.
 
 **Already have an ASI loader?** Put only `RLRFix.asi` and `RLRFix.ini` in its `scripts` folder.
 
@@ -73,17 +79,22 @@ Note: If you added a `-fpslimit` launch option in Steam, remove it: the mod cont
 | | `MaxCrop` | `0.0625` | maximum crop per side in auto mode |
 | | `RemoveMask` | `1` | hide the black bands drawn over the video |
 | | `ToggleKey` | `119` (F8) | |
+| `[ResultsScreen]` | `LimitTo60` | `1` | limit to 60 FPS while the end-of-level results screen is shown |
+| `[PostFX]` | `Enabled` | `0` | `1` applies the two values below, `0` leaves both effects as the game has them |
+| | `ChromaticAberration` | `1` | `1` shows the effect (game default), `0` removes it |
+| | `Vignette` | `1` | `1` shows the effect (game default), `0` removes it |
+| `[Intro]` | `Skip` | `0` | `1` skips the health notice and the logo videos at startup |
 | `[General]` | `StartDelayMs` | `3000` | wait after the game window appears before patching |
 
 `[Framerate]`, `[Ultrawide]` and `[Cutscenes]` also have `Enabled=1` (`0` turns that feature off), and
-`[Interpolation]`/`[Cutscenes]` have `Diagnostics=0` (extra log output);
+`[Interpolation]`, `[Cutscenes]` and `[ResultsScreen]` have `Diagnostics=0` (extra log output);
 `RLRFix.ini` documents every key. Hotkeys are ignored while Ctrl, Alt, Shift or Win is held, so overlay shortcuts
 such as Alt+F9/Alt+F10 do not trigger them.
 
 ## Compatibility
 
-- **Game version:** Steam, `RaymanLegendsRetold_steam.exe` build 10927033. Other builds, such as the Ubisoft
-  Connect version, may work if the signatures still match; check the log.
+- **Game version:** Steam, `RaymanLegendsRetold_steam.exe` build 26941194 (December 2026). Other builds, such as
+  the Ubisoft Connect version, may work if the signatures still match; check the log.
 - **Aspect ratios:** verified in game at 16:9, 16:10, 4:3, 5:4, 21:9 (3440x1440, borderless) and 32:9 (windowed).
   - **Screens wider than 16:9** show more on the sides (Hor+).
   - **Narrower screens** show more above and below (Vert+); the game itself already does this once the 16:9
