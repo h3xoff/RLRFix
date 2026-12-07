@@ -90,6 +90,14 @@ const std::vector<SigDef> kSigs = {
      SigKind::Code, 0, 0, 0, 0x3E3B380, "code: bool graphics setting Apply() (setting vtable slot 7)"},
     {"app.frame", "C5 F8 29 BC 24 10 01 00 00 C5 F8 29 B4 24 00 01 00 00 48 89 CE 48 8B 81 B8 03 00 00",
      SigKind::Code, 0x12, 0, 0, 0x2CAAD45, "code: application per-frame function, after its prologue (main thread, once per rendered frame; the prologue is left to other mods)"},
+
+    // ---------------- startup screens ----------------
+    // Registration of the engine's boolean switch "nointros" (0x12E is its source line number, which tells it
+    // apart from the other switches registered by the same code shape). Both entries use the same match.
+    {"intro.nointros", "56 48 83 EC 60 48 8D 05 ?? ?? ?? ?? 48 89 44 24 30 48 8D 05 ?? ?? ?? ?? 48 89 44 24 38 48 8D 05 ?? ?? ?? ?? 48 89 44 24 40 48 8D 05 ?? ?? ?? ?? 48 89 44 24 48 C7 44 24 50 2E 01 00 00 48 8D 4C 24 54 E8 ?? ?? ?? ?? C6 44 24 58 00 C6 44 24 2F 00 48 8D 35 ?? ?? ?? ??",
+     SigKind::Rip, 0, 84, 88, 0x8D45078, "data: 'nointros' switch object (bool value at +0x10)"},
+    {"intro.nointros_name", "56 48 83 EC 60 48 8D 05 ?? ?? ?? ?? 48 89 44 24 30 48 8D 05 ?? ?? ?? ?? 48 89 44 24 38 48 8D 05 ?? ?? ?? ?? 48 89 44 24 40 48 8D 05 ?? ?? ?? ?? 48 89 44 24 48 C7 44 24 50 2E 01 00 00 48 8D 4C 24 54 E8 ?? ?? ?? ?? C6 44 24 58 00 C6 44 24 2F 00 48 8D 35 ?? ?? ?? ??",
+     SigKind::Rip, 0, 8, 12, 0x7C6A81C, "data: name string of that switch (checked to read \"nointros\")"},
 };
 }  // namespace
 

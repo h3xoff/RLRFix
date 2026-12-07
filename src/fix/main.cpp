@@ -8,6 +8,7 @@
 #include "config.h"
 #include "framerate.h"
 #include "interpolation.h"
+#include "intro.h"
 #include "log.h"
 #include "movie.h"
 #include "pe_image.h"
@@ -30,6 +31,8 @@ DWORD WINAPI MainThread(LPVOID) {
 
     auto img = rlr::DescribeImage(reinterpret_cast<uint8_t*>(GetModuleHandleW(nullptr)));
     if (!img) { RLOG("cannot parse main module headers - aborting"); return 0; }
+    rlrfix::Intro intro;
+    intro.Init(*img, cfg);  // before the game boots
 
     // Wait until the game has started and created its window.
     for (int i = 0; i < 1200 && !rlr::FindGameWindow(); ++i) Sleep(250);

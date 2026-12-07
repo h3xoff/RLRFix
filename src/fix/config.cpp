@@ -97,6 +97,8 @@ Config LoadConfig(const std::wstring& ini) {
     c.chromaticAberration = GetBool(ini, L"PostFX", L"ChromaticAberration", c.chromaticAberration);
     c.vignette = GetBool(ini, L"PostFX", L"Vignette", c.vignette);
 
+    c.skipIntro = GetBool(ini, L"Intro", L"Skip", c.skipIntro);
+
     c.startDelayMs = static_cast<int>(GetPrivateProfileIntW(L"General", L"StartDelayMs", c.startDelayMs, ini.c_str()));
 
     // sanitize (range checks written so that NaN fails them)

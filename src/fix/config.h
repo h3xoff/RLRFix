@@ -43,6 +43,9 @@ struct Config {
     bool chromaticAberration = true;            // the game's default look
     bool vignette = true;
 
+    // [Intro]
+    bool skipIntro = false;                     // skip the notice and logo videos shown at startup
+
     // [General]
     int startDelayMs = 3000;
 };
