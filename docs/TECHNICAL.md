@@ -11,7 +11,7 @@ loads `scripts/RLRFix.asi` into the game process. All changes happen **in memory
 - **If a game update changes the code**, the affected signature stops matching and that feature turns itself
   off, with a message in `scripts/RLRFix.log`. RLRFix never patches bytes it did not identify.
 
-Supported build: Steam, `RaymanLegendsRetold_steam.exe` build 26941194. The game uses the **Snowdrop** engine for
+Supported build: Steam, `RaymanLegendsRetold_steam.exe` build 27387622. The game uses the **Snowdrop** engine for
 rendering and frame pacing, and the **UbiArt** framework for gameplay.
 
 ## Frame rate (`[Framerate]`)
@@ -40,11 +40,17 @@ logic-step position. Above 60 FPS the camera moves smoothly while the actors vis
 
 **What RLRFix does**, at the end of each frame's UbiArt job:
 
-1. Walks the engine's list of active objects. Only actors are touched.
+1. Walks the engine's list of active objects. Only actors are touched. The position of that list inside the
+   engine's manager changed in build 27387622, so RLRFix reads it (and the manager's "world active" flag) at startup
+   from the engine's own code that uses them, instead of assuming fixed offsets.
 2. Calls the engine's **own** actor interpolation, with the same interpolation factor the camera uses.
 3. Flushes the result to the render proxies, including the deferred ones.
 4. Restores each actor's logic transform, so the next logic step, physics and events never see the interpolated
    value.
+
+An actor whose render proxies have not received a first output yet (just spawned or reset) is left to the engine
+for that frame: the engine's interpolation would also rewrite their history in that state, which RLRFix could not
+restore.
 
 **Fault protection.** A memory fault inside this pass turns the feature off instead of crashing the game.
 

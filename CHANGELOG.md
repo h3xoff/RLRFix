@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.1
+
+**Game update**
+- Supports the Steam build 27387622 (December 19, 2026 update).
+- Smooth motion (F10) works again. On this build, 1.2.0 turned it off because the engine moved its list of active
+  objects inside one of its structures. RLRFix now reads that position from the game's own code at startup, so a
+  similar change in a future update is picked up automatically.
+- Smooth motion leaves actors that were just spawned or reset to the engine for their first frame.
+- All other features were re-checked against the new build: only their addresses moved.
+
 ## 1.2.0
 
 **Game update**

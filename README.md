@@ -93,7 +93,7 @@ such as Alt+F9/Alt+F10 do not trigger them.
 
 ## Compatibility
 
-- **Game version:** Steam, `RaymanLegendsRetold_steam.exe` build 26941194 (December 2026). Other builds, such as
+- **Game version:** Steam, `RaymanLegendsRetold_steam.exe` build 27387622 (December 19, 2026). Other builds, such as
   the Ubisoft Connect version, may work if the signatures still match; check the log.
 - **Aspect ratios:** verified in game at 16:9, 16:10, 4:3, 5:4, 21:9 (3440x1440, borderless) and 32:9 (windowed).
   - **Screens wider than 16:9** show more on the sides (Hor+).
