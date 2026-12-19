@@ -18,15 +18,24 @@ namespace rlrfix {
 
 namespace {
 
-// ---- engine layout (unchanged from build 10927033 to 26941194; see docs/TECHNICAL.md) ----
+// ---- engine layout (verified in builds 10927033, 26941194 and 27387622; see docs/TECHNICAL.md) ----
 constexpr uint32_t kPickableCrc = 0x2371CC09;
 constexpr int kFwMode = 0xA8, kFwInterpFlag = 0xB4, kFwTicksThisFrame = 0xC0, kFwAlpha = 0xD8;
-constexpr int kMgrWorldActive = 0x210, kMgrActiveCount = 0xBF0, kMgrActiveData = 0xBF8;
+// The manager's layout changed in build 27387622 (the ACTIVE list {u32 count; u32* refs} moved from +0xBF0 to
+// +0xC10), so its field offsets are read at startup from the engine's own code instead of being fixed here:
+// - interp.active_walker: the ACTIVE-list walker; disp32 of its count/data loads at +11/+27;
+// - interp.world_gate: the activity push; it loads the manager global (RIP disp32 at +39, insn end +43) and tests
+//   the world-active flag (disp32 at +45).
+constexpr int kWalkerCountDisp = 11, kWalkerDataDisp = 27;
+constexpr int kGateMgrDisp = 39, kGateMgrEnd = 43, kGateFlagDisp = 45;
 constexpr int kObjAlive = 0x14, kObjBridge = 0x190, kObjCompCount = 0x270, kObjComps = 0x278, kObjPos = 0x5C;
 constexpr int kBridgeNodes = 0x20, kBridgeNodeCount = 0x28;
 constexpr int kCompProxy = 0x20;
 constexpr int kProxyPrevPos = 0x3D0, kProxyCurPos = 0x410, kProxyOut = 0x420, kProxyOutPos = 0x450,
               kProxyDeferred = 0x398;
+// byte: 1 once the proxy has a valid output. With 0 (a freshly reset proxy) the engine's node interpolation
+// first rewrites prev from cur, which the save/restore of `out` below would not undo, so such objects are skipped.
+constexpr int kProxyOutValid = 0x460;
 constexpr size_t kProxyOutSize = 0x40;
 constexpr int kVtIsA = 1, kVtInterp = 8, kCompVtInterp = 7;
 constexpr size_t kMaxProxies = 64;
@@ -38,6 +47,7 @@ using NodeFlushFn = void(__fastcall*)(void* node);
 // ---- resolved addresses ----
 uint8_t** g_mgrPtr = nullptr;
 uint8_t** g_idsPtr = nullptr;
+uint32_t g_mgrWorldActive = 0, g_mgrActiveCount = 0, g_mgrActiveData = 0;
 void* g_actorInterp = nullptr;
 void* g_compInterp = nullptr;
 NodeFlushFn g_nodeFlush = nullptr;
@@ -54,7 +64,8 @@ bool g_diag = false;
 // ---- statistics (written on the ITF job thread, read once per second on the main thread) ----
 struct Stats {
     std::atomic<uint64_t> frames{0}, zeroTickFrames{0}, gateOff{0}, worldOff{0}, passes{0};
-    std::atomic<uint64_t> objects{0}, lerped{0}, skippedStatic{0}, proxies{0}, deferredProxies{0}, nonActor{0}, tooMany{0};
+    std::atomic<uint64_t> objects{0}, lerped{0}, skippedStatic{0}, skippedFresh{0}, proxies{0}, deferredProxies{0},
+        nonActor{0}, tooMany{0};
     std::atomic<uint64_t> camAfterEnd{0}, camBeforeEnd{0}, camSameAlpha{0};
 };
 Stats g_stats;
@@ -86,7 +97,7 @@ T Rd(const uint8_t* p) {
 }
 bool SamePos(const uint8_t* a, const uint8_t* b) { return std::memcmp(a, b, 12) == 0; }
 
-// Resolves an ObjectRef handle through the IdServer (same decode as the engine's 0x1A4E550).
+// Resolves an ObjectRef handle through the IdServer (same decode as the engine's manager walkers).
 uint8_t* ResolveRef(uint8_t* ids, uint32_t ref) {
     uint8_t* tbl = Rd<uint8_t*>(ids + (ref & 0xF) * 0x60 + 0x48);
     if (!tbl) return nullptr;
@@ -150,9 +161,9 @@ void RunPass(uint8_t* fw) {
     uint8_t* mgr = *g_mgrPtr;
     uint8_t* ids = *g_idsPtr;
     if (!mgr || !ids) return;
-    if (Rd<uint32_t>(mgr + kMgrWorldActive) == 0) { STAT(g_stats.worldOff++); return; }
-    const uint32_t count = Rd<uint32_t>(mgr + kMgrActiveCount);
-    uint32_t* refs = Rd<uint32_t*>(mgr + kMgrActiveData);
+    if (Rd<uint32_t>(mgr + g_mgrWorldActive) == 0) { STAT(g_stats.worldOff++); return; }
+    const uint32_t count = Rd<uint32_t>(mgr + g_mgrActiveCount);
+    uint32_t* refs = Rd<uint32_t*>(mgr + g_mgrActiveData);
     if (!refs) return;
 
     const bool enabled = g_enabled.load(std::memory_order_relaxed);
@@ -185,6 +196,10 @@ void RunPass(uint8_t* fw) {
             g_snapRequested = false;
         }
         if (!enabled || n == 0) continue;
+
+        bool fresh = false;
+        for (size_t k = 0; k < n && !fresh; ++k) fresh = Rd<uint8_t>(proxies[k] + kProxyOutValid) == 0;
+        if (fresh) { STAT(g_stats.skippedFresh++); continue; }
 
         bool moving = hasPlayerComp;
         for (size_t k = 0; k < n && !moving; ++k) {
@@ -275,10 +290,28 @@ bool Interpolation::Init(const rlr::ImageInfo& img, const Config& cfg) {
     auto res = [&](const char* n) { return rlr::Resolve(img, *rlr::FindSigDef(n)); };
     const auto rMgr = res("interp.mgr_ptr"), rIds = res("interp.idserver_ptr"), rEnd = res("interp.update_end"),
                rActor = res("interp.actor_interp"), rComp = res("interp.comp_interp"), rTs = res("time.itf_timestep"),
-               rCam = res("interp.camera_lerp"), rFlush = res("interp.node_flush");
-    if (!rMgr.ok() || !rIds.ok() || !rEnd.ok() || !rActor.ok() || !rComp.ok() || !rTs.ok() || !rFlush.ok()) {
-        RLOG("interp: signature missing (mgr=%zu ids=%zu end=%zu actor=%zu comp=%zu ts=%zu flush=%zu) - feature disabled",
-             rMgr.matches, rIds.matches, rEnd.matches, rActor.matches, rComp.matches, rTs.matches, rFlush.matches);
+               rCam = res("interp.camera_lerp"), rFlush = res("interp.node_flush"), rWalk = res("interp.active_walker"),
+               rGate = res("interp.world_gate");
+    if (!rMgr.ok() || !rIds.ok() || !rEnd.ok() || !rActor.ok() || !rComp.ok() || !rTs.ok() || !rFlush.ok() ||
+        !rWalk.ok() || !rGate.ok()) {
+        RLOG("interp: signature missing (mgr=%zu ids=%zu end=%zu actor=%zu comp=%zu ts=%zu flush=%zu walker=%zu "
+             "gate=%zu) - feature disabled",
+             rMgr.matches, rIds.matches, rEnd.matches, rActor.matches, rComp.matches, rTs.matches, rFlush.matches,
+             rWalk.matches, rGate.matches);
+        return false;
+    }
+    // ACTIVE list offsets: {u32 count; u32 pad; u32* refs}, so the data pointer follows the count by 8 bytes.
+    std::memcpy(&g_mgrActiveCount, rWalk.address + kWalkerCountDisp, sizeof(uint32_t));
+    std::memcpy(&g_mgrActiveData, rWalk.address + kWalkerDataDisp, sizeof(uint32_t));
+    // World-active flag, read where the engine tests it on the same manager global.
+    int32_t mgrDisp = 0;
+    std::memcpy(&mgrDisp, rGate.address + kGateMgrDisp, sizeof(mgrDisp));
+    std::memcpy(&g_mgrWorldActive, rGate.address + kGateFlagDisp, sizeof(uint32_t));
+    const bool sameMgr = rGate.address + kGateMgrEnd + mgrDisp == rMgr.address;
+    if (g_mgrActiveCount < 0x400 || g_mgrActiveCount > 0x4000 || g_mgrActiveData != g_mgrActiveCount + 8 || !sameMgr ||
+        g_mgrWorldActive >= g_mgrActiveCount) {
+        RLOG("interp: unexpected manager layout (world +%#x, active +%#x/+%#x, same manager %d) - feature disabled",
+             g_mgrWorldActive, g_mgrActiveCount, g_mgrActiveData, sameMgr);
         return false;
     }
     g_mgrPtr = reinterpret_cast<uint8_t**>(rMgr.address);
@@ -294,8 +327,10 @@ bool Interpolation::Init(const rlr::ImageInfo& img, const Config& cfg) {
     if (g_endHook) (void)g_endHook.enable();
     if (g_diag && rCam.ok()) g_camHook = safetyhook::create_mid(rCam.address, OnCameraLerp);
     g_enabled = cfg.interpEnabled;
-    RLOG("interp: hooks timestep=%s end=%s camera=%s | start %s | toggle key %#x | diagnostics %d",
-         g_timestepHook ? "ok" : "FAILED", g_endHook ? "ok" : "FAILED", g_camHook ? "ok" : "off",
+    RLOG("interp: hooks timestep=%s end=%s camera=%s | world +%#x active +%#x/+%#x | start %s | toggle key %#x | "
+         "diagnostics %d",
+         g_timestepHook ? "ok" : "FAILED", g_endHook ? "ok" : "FAILED", g_camHook ? "ok" : "off", g_mgrWorldActive,
+         g_mgrActiveCount, g_mgrActiveData,
          g_enabled ? "ON" : "OFF", cfg.interpToggleKey, g_diag);
     return static_cast<bool>(g_endHook);
 }
@@ -317,11 +352,11 @@ void Interpolation::Tick() {
     g_lastDiag = now;
 
     RLOG("interp[%s] frames=%llu zeroTick=%llu gateOff=%llu worldOff=%llu passes=%llu objs=%llu nonActor=%llu tooMany=%llu "
-         "lerped=%llu static=%llu proxies=%llu deferredPushed=%llu | camera: afterEnd=%llu beforeEnd=%llu sameAlpha=%llu",
+         "lerped=%llu static=%llu fresh=%llu proxies=%llu deferredPushed=%llu | camera: afterEnd=%llu beforeEnd=%llu sameAlpha=%llu",
          g_faulted ? "FAULT" : (g_enabled ? "ON" : "off"), Take(g_stats.frames), Take(g_stats.zeroTickFrames),
          Take(g_stats.gateOff), Take(g_stats.worldOff), Take(g_stats.passes), Take(g_stats.objects),
          Take(g_stats.nonActor), Take(g_stats.tooMany),
-         Take(g_stats.lerped), Take(g_stats.skippedStatic), Take(g_stats.proxies), Take(g_stats.deferredProxies),
+         Take(g_stats.lerped), Take(g_stats.skippedStatic), Take(g_stats.skippedFresh), Take(g_stats.proxies), Take(g_stats.deferredProxies),
          Take(g_stats.camAfterEnd), Take(g_stats.camBeforeEnd), Take(g_stats.camSameAlpha));
     PlayerSnapshot s;
     {

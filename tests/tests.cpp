@@ -123,6 +123,30 @@ void ExeTests(const std::wstring& path) {
         CHECK(r.ok());
         CHECK(rvaOk);
     }
+    // interpolation.cpp reads the manager's ACTIVE-list offsets from the walker's two loads (disp32 at +11/+27).
+    if (const auto w = Resolve(*img, *FindSigDef("interp.active_walker")); w.ok()) {
+        uint32_t count = 0, data = 0;
+        std::memcpy(&count, w.address + 11, sizeof(count));
+        std::memcpy(&data, w.address + 27, sizeof(data));
+        std::printf("%s interp active list        +%#x/+%#x (known +0xc10/+0xc18)\n",
+                    count == 0xC10 && data == 0xC18 ? "ok  " : "FAIL", count, data);
+        CHECK(data == count + 8);
+        CHECK(count == 0xC10);
+    }
+    // ...and the world-active flag from interp.world_gate, which must load the same manager global as interp.mgr_ptr.
+    const auto g = Resolve(*img, *FindSigDef("interp.world_gate"));
+    const auto m = Resolve(*img, *FindSigDef("interp.mgr_ptr"));
+    if (g.ok() && m.ok()) {
+        int32_t disp = 0;
+        uint32_t flag = 0;
+        std::memcpy(&disp, g.address + 39, sizeof(disp));
+        std::memcpy(&flag, g.address + 45, sizeof(flag));
+        const bool same = g.address + 43 + disp == m.address;
+        std::printf("%s interp world flag         +%#x same manager %d (known +0x210)\n",
+                    flag == 0x210 && same ? "ok  " : "FAIL", flag, same);
+        CHECK(same);
+        CHECK(flag == 0x210);
+    }
     FreeLoadedImage(*img);
 }
 }  // namespace
